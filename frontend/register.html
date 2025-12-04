@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Đăng ký - Hệ thống thi</title>
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body class="fade-enter">
+<main class="auth-page">
+<section class="auth-card">
+<div class="left">
+<h1>Đăng ký</h1>
+<p class="muted">Đăng ký tài khoản Recruiter để quản lý đề thi và ứng viên</p>
+
+<!-- Thông báo cho ứng viên -->
+<div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #34d399;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <span style="font-size: 20px;">👥</span>
+    <div style="flex: 1;">
+      <div style="font-weight: 600; color: white; margin-bottom: 4px;">Bạn là ứng viên?</div>
+      <div style="font-size: 13px; color: rgba(255,255,255,0.9); margin-bottom: 8px;">
+        Ứng viên không cần đăng ký tài khoản. Hãy nộp CV trực tiếp!
+      </div>
+      <a href="apply.html" style="display: inline-block; background: white; color: #059669; padding: 6px 16px; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 13px; transition: all 0.2s;">
+        📄 Nộp CV ngay →
+      </a>
+    </div>
+  </div>
+</div>
+
+<input id="fullName" class="input" placeholder="Họ và tên" />
+<input id="email" class="input" type="email" 
+  pattern="[a-zA-Z0-9._%+-]+@gmail\.com$"
+  title="Email phải có dạng: chữ và số @gmail.com (ví dụ: user123@gmail.com)"
+  placeholder="example123@gmail.com" />
+<small style="color: #9aa6bf; font-size: 12px; margin-top: -8px; display: block;">Email phải có dạng: chữ và số @gmail.com</small>
+<input id="pwd" type="password" class="input" placeholder="Mật khẩu" />
+
+<!-- Vai trò cố định là Recruiter -->
+<input type="hidden" name="role" id="roleRecruiter" value="recruiter" />
+
+<!-- Chọn công ty -->
+<div id="companySection" style="display:none; margin-bottom:12px;">
+  <div style="margin: 10px 0 4px; color: var(--muted); font-size: 14px;">Công ty <span style="color:red;">*</span></div>
+  <select id="companySelect" class="input" style="padding: 12px; color: #fff; background-color: rgba(255,255,255,0.1);">
+    <option value="" style="color: #333; background-color: #fff;">-- Chọn công ty --</option>
+  </select>
+</div>
+
+<!-- Input tên công ty mới (hiện khi chọn "Công ty khác") -->
+<div id="otherCompanySection" style="display:none; margin-bottom:12px;">
+  <div style="margin: 10px 0 4px; color: var(--muted); font-size: 14px;">Tên công ty mới <span style="color:red;">*</span></div>
+  <input id="otherCompanyInput" class="input" placeholder="Nhập tên công ty của bạn" />
+  <div style="font-size: 12px; color: #fbbf24; margin-top: 6px; display: flex; gap: 6px; align-items: start;">
+    <span>⚠️</span>
+    <span>Admin sẽ nhận thông báo và thêm công ty này vào hệ thống. Bạn có thể đăng nhập sau khi admin phê duyệt.</span>
+  </div>
+</div>
+
+<div class="actions">
+<button id="registerSubmit" class="btn primary">Hoàn tất đăng ký</button>
+<p class="note">Đã có tài khoản? <a href="index.html">Đăng nhập</a></p>
+<p class="note" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);">
+  Chỉ muốn ứng tuyển? <a href="apply.html" style="color: #10b981;">Nộp CV →</a>
+</p>
+</div>
+</div>
+
+
+<div class="right">
+<div class="panel">
+<h3>Đăng ký Recruiter</h3>
+<p class="muted">Trang này dành cho nhà tuyển dụng đăng ký tài khoản để quản lý hệ thống. Vui lòng chọn công ty bạn làm việc hoặc yêu cầu admin thêm công ty mới.</p>
+</div>
+</div>
+</section>
+</main>
+
+
+<script>
+// Removed face recognition code
+
+// Load companies from API
+async function loadCompanies() {
+  try {
+    console.log('Loading companies...');
+    const response = await apiCall('/companies', {
+      method: 'GET'
+    });
+    
+    console.log('Companies loaded:', response);
+    
+    const companySelect = document.getElementById('companySelect');
+    if (!companySelect) {
+      console.error('companySelect element not found!');
+      return;
+    }
+    
+    companySelect.innerHTML = '<option value="">-- Chọn công ty --</option>';
+    
+    if (response.data && Array.isArray(response.data)) {
+      response.data.forEach(company => {
+        const option = document.createElement('option');
+        option.value = company.company_id;
+        option.textContent = company.company_name || company.companyName;
+        option.style.color = '#333';
+        option.style.backgroundColor = '#fff';
+        companySelect.appendChild(option);
+      });
+    }
+    
+    // Thêm option "Công ty khác"
+    const otherOption = document.createElement('option');
+    otherOption.value = 'OTHER';
+    otherOption.textContent = '🏢 Công ty khác (Yêu cầu admin thêm)';
+    otherOption.style.color = '#059669';
+    otherOption.style.backgroundColor = '#f0fdf4';
+    otherOption.style.fontWeight = '600';
+    companySelect.appendChild(otherOption);
+    
+    console.log('Companies dropdown populated');
+  } catch (error) {
+    console.error('Error loading companies:', error);
+    alert('Không thể tải danh sách công ty. Vui lòng thử lại sau.');
+  }
+}
+
+// Show input field when "Other company" is selected
+document.addEventListener('DOMContentLoaded', () => {
+  const companySelect = document.getElementById('companySelect');
+  const otherCompanySection = document.getElementById('otherCompanySection');
+  
+  if (companySelect && otherCompanySection) {
+    companySelect.addEventListener('change', (e) => {
+      if (e.target.value === 'OTHER') {
+        otherCompanySection.style.display = 'block';
+      } else {
+        otherCompanySection.style.display = 'none';
+      }
+    });
+  }
+  
+  // Always show company section for recruiter registration
+  document.getElementById('companySection').style.display = 'block';
+  loadCompanies();
+});
+
+// Real-time validation for email
+document.getElementById('email').addEventListener('input', function(e) {
+  const email = e.target.value;
+  const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+  
+  if (email && !emailPattern.test(email)) {
+    e.target.setCustomValidity('Email phải có dạng: chữ và số @gmail.com (ví dụ: user123@gmail.com)');
+    e.target.style.borderColor = '#ef4444';
+  } else {
+    e.target.setCustomValidity('');
+    e.target.style.borderColor = 'rgba(255,255,255,0.06)';
+  }
+});
+
+// Nút hoàn tất đăng ký - Kết nối backend API
+document.getElementById('registerSubmit').addEventListener('click', async () => {
+  const full_name = document.getElementById('fullName').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('pwd').value;
+
+  if (!full_name || !email || !password) {
+    alert('Vui lòng nhập đầy đủ thông tin!');
+    return;
+  }
+
+  // Final validation before submit
+  const emailPattern = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+  
+  if (!emailPattern.test(email)) {
+    alert('❌ Email không hợp lệ!\n\nEmail phải có dạng: chữ và số @gmail.com\nVí dụ: user123@gmail.com');
+    document.getElementById('email').focus();
+    return;
+  }
+
+  // Tạo username từ email (phần trước @)
+  const username = email.split('@')[0];
+
+  try {
+    // Cố định role_id = 2 (Recruiter)
+    const role_id = 2;
+    
+    // Check company selection for recruiters
+    let company_id = null;
+    let other_company_name = null;
+    
+    const selectedCompany = document.getElementById('companySelect').value;
+    if (!selectedCompany) {
+      alert('Vui lòng chọn công ty!');
+      return;
+    }
+    
+    if (selectedCompany === 'OTHER') {
+      // Recruiter chọn "Công ty khác"
+      other_company_name = document.getElementById('otherCompanyInput').value.trim();
+      if (!other_company_name) {
+        alert('Vui lòng nhập tên công ty!');
+        return;
+      }
+      company_id = null; // Không có company_id
+    } else {
+      // Chọn công ty có sẵn
+      company_id = selectedCompany;
+    }
+
+    // Gọi API register
+    const requestBody = {
+      username,
+      email,
+      password,
+      full_name,
+      role_id
+    };
+    
+    // Thêm company_id hoặc other_company_name
+    if (other_company_name) {
+      requestBody.other_company_name = other_company_name;
+      // KHÔNG gửi company_id
+      console.log('Sending with other_company_name:', other_company_name);
+    } else {
+      requestBody.company_id = company_id;
+      console.log('Sending with company_id:', company_id);
+    }
+    
+    console.log('Request body:', requestBody);
+    
+    const response = await apiCall('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(requestBody)
+    });
+
+    if (other_company_name) {
+      alert('✅ Đăng ký thành công!\n\n⚠️ Tài khoản của bạn đang chờ admin thêm công ty "' + other_company_name + '" vào hệ thống.\n\nBạn có thể đăng nhập sau khi admin phê duyệt.');
+    } else {
+      alert('Đăng ký thành công! Về trang đăng nhập để tiếp tục.');
+    }
+    
+    document.body.classList.remove('fade-enter');
+    document.body.classList.add('fade-exit');
+    setTimeout(() => location.href = 'index.html', 350);
+  } catch (error) {
+    alert('Đăng ký thất bại: ' + error.message);
+    console.error('Register error:', error);
+  }
+});
+</script>
+</body>
+</html>
